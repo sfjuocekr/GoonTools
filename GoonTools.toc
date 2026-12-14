@@ -9,6 +9,7 @@
 embeds.xml
 
 GoonTools.lua
+Zones.lua
 Helpers.lua
 GoonToolsUI.lua
 GoonStone.lua

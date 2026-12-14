@@ -9,6 +9,7 @@ local GoonTools = LibStub("AceAddon-3.0"):NewAddon(
 GoonTools.inviteKeywords = {
     "inv",
     "invite",
+    "poopsock",
 }
 
 
@@ -33,6 +34,7 @@ GoonTools.guildMessages = {
 
 GoonTools.playerGUID = nil
 GoonTools.guildMembers = {}
+GoonTools.zoneNames = {}
 GoonTools.rosterInitialized = false
 GoonTools.eventsRegistered = false
 GoonTools.commsRegistered = false
@@ -45,7 +47,7 @@ function GoonTools:OnInitialize()
 
     self:RegisterEvent("PLAYER_LOGIN")
 
-    C_Timer.NewTicker(1, function()
+    C_Timer.NewTicker(10, function()
         if IsInGuild() then
             C_GuildInfo.GuildRoster()
         end
@@ -83,8 +85,12 @@ function GoonTools:InitializeRoster()
         local entry = GetGuildRosterEntry(i)
 
         if entry.guid and entry.level > 0 then
-            self.guildMembers[entry.guid] = CreateGuildMember(entry.online, entry.name, entry.level,
-                entry.zone, self:GenerateGoonStone(entry.guid))
+            self.guildMembers[entry.guid] = CreateGuildMember(
+                entry.online,
+                entry.name,
+                entry.level,
+                entry.zone, self:GenerateGoonStone(entry.guid)
+            )
         end
     end
 

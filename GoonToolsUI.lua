@@ -170,7 +170,11 @@ end
 
 GoonTools:RegisterChatCommand("gt", function(input)
     if input == "" then
-        Settings.OpenToCategory(GoonTools.optionsFrame.name)
+        if not InCombatLockdown() then
+            Settings.OpenToCategory(GoonTools.optionsFrame.name)
+        else
+            GoonTools:Print("Cannot open settings while in combat.")
+        end
 
         return
     else

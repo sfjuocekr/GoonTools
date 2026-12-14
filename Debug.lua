@@ -40,6 +40,13 @@ function GoonTools:DumpZones()
 end
 
 
+function GoonTools:DumpTestZones()
+    for k, v in pairs(self.testZones) do
+        self:Print(k .. " " .. v.id .. " " .. v.temperature .. " " .. v.goons)
+    end
+end
+
+
 function GoonTools:DumpAddon()
     for k, v in pairs(self.guildMembers) do
         if v.addon then
@@ -72,5 +79,6 @@ end
 GoonTools:RegisterChatCommand("gtdn", "DumpNames")
 GoonTools:RegisterChatCommand("gtdl", "DumpLevels")
 GoonTools:RegisterChatCommand("gtdz", "DumpZones")
+GoonTools:RegisterChatCommand("gtdtz", "DumpTestZones")
 GoonTools:RegisterChatCommand("gtda", "DumpAddon")
 GoonTools:RegisterChatCommand("gtdzn", "DumpZoneID")
