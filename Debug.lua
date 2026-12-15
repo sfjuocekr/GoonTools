@@ -52,6 +52,10 @@ function GoonTools:DumpAddon()
         if v.addon then
             self:Print(k .. ": " .. tostring(v.addon))
         end
+
+        if v.lastPing then
+            self:Print(k .. ": " .. tostring(v.lastPing))
+        end
     end
 end
 

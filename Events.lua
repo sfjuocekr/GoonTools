@@ -5,11 +5,8 @@ local GoonTools = LibStub("AceAddon-3.0"):GetAddon("GoonTools")
 function GoonTools:PLAYER_LOGIN()
     --self:UnregisterEvent("PLAYER_LOGIN")
 
-    self.playerGUID = UnitGUID("player")
-
     GoonTools:SetupGoonToolsEvents()
 end
-
 
 function GoonTools:PLAYER_LEVEL_UP(_, level)
     if not GoonTools:GetDingScreenshot() then
@@ -22,8 +19,8 @@ function GoonTools:PLAYER_LEVEL_UP(_, level)
     end)
 end
 
-
-function GoonTools:PARTY_INVITE_REQUEST(_, name, isTank, isHealer, isDamage, isNativeRealm, allowMultipleRoles, questSessionActive, inviterGUID)
+function GoonTools:PARTY_INVITE_REQUEST(_, name, isTank, isHealer, isDamage, isNativeRealm, allowMultipleRoles,
+                                        questSessionActive, inviterGUID)
     if not GoonTools:GetPartyInvite() then
         return
     end
@@ -46,7 +43,6 @@ function GoonTools:PARTY_INVITE_REQUEST(_, name, isTank, isHealer, isDamage, isN
         end
     end
 end
-
 
 function GoonTools:CHAT_MSG_WHISPER(_, text, playerName, _, _, _, _, _, _, _, _, _, guid)
     if issecretvalue(text) or issecretvalue(playerName) or issecretvalue(guid) or IsRestricted() then
@@ -80,13 +76,11 @@ function GoonTools:CHAT_MSG_WHISPER(_, text, playerName, _, _, _, _, _, _, _, _,
     end
 end
 
-
 function GoonTools:PLAYER_GUILD_UPDATE()
     --self:Print("PLAYER_GUILD_UPDATE")
 
     self:SetupGoonToolsEvents()
 end
-
 
 function GoonTools:GUILD_ROSTER_UPDATE()
     --self:Print("GUILD_ROSTER_UPDATE: " .. tostring(self.rosterInitialized))
@@ -107,8 +101,8 @@ function GoonTools:GUILD_ROSTER_UPDATE()
         if GoonTools.commsRegistered and GoonTools.eventsRegistered then
             -- Broadcast registration
             self:SendCommMessage(
-                "GT_REG",
-                self.playerGUID,
+                "GT_PING",
+                GoonTools.playerGUID .. "@" .. tostring(floor(GetTime())),
                 "GUILD"
             )
         else
@@ -118,7 +112,6 @@ function GoonTools:GUILD_ROSTER_UPDATE()
         self:InitializeRoster()
     end
 end
-
 
 function GoonTools:CHAT_MSG_GUILD(_, text, playerName)
     if issecretvalue(text) or issecretvalue(playerName) or IsRestricted() then
@@ -133,10 +126,11 @@ end
 function GoonTools:RegisterCommsDeferred()
     -- TODO: Why is this not registered when a player has just joined a guild?
     self:RegisterComm("GT_REG", "OnGoonToolsRegister")
+    self:RegisterComm("GT_PING", "OnGoonToolsPing")
+    self:RegisterComm("GT_ROLL", "OnGoonToolsRoll")
 
     GoonTools.commsRegistered = true
 end
-
 
 function GoonTools:SetupGoonToolsEvents()
     --self:Print("SetupGoonToolsEvents:" .. tostring(IsInGuild()))
@@ -153,7 +147,6 @@ function GoonTools:SetupGoonToolsEvents()
     end
 end
 
-
 function GoonTools:CreateGuildEvents()
     if not GoonTools.eventsRegistered then
         --self:Print("CreateGuildEvents")
@@ -161,10 +154,15 @@ function GoonTools:CreateGuildEvents()
         self:RegisterEvent("GUILD_ROSTER_UPDATE")
         self:RegisterEvent("CHAT_MSG_GUILD")
 
+        self:SendCommMessage(
+            "GT_REG",
+            self.playerGUID,
+            "GUILD"
+        )
+
         GoonTools.eventsRegistered = true
     end
 end
-
 
 function GoonTools:DestroyGuildEvents()
     if GoonTools.eventsRegistered then
@@ -174,11 +172,12 @@ function GoonTools:DestroyGuildEvents()
         self:UnregisterEvent("CHAT_MSG_GUILD")
 
         self:UnregisterComm("GT_REG")
+        self:UnregisterComm("GT_PING")
+        self:UnregisterComm("GT_ROLL")
 
         GoonTools.eventsRegistered = false
     end
 end
-
 
 function GoonTools:OnCommReceived(...)
     --self:Print("OnCommReceived")
@@ -189,11 +188,95 @@ function GoonTools:OnCommReceived(...)
     end
 end
 
-
 function GoonTools:OnGoonToolsRegister(_, guid)
     --self:Print("OnGoonToolsRegister")
 
     if guid and self.rosterInitialized and self.guildMembers[guid] then
         self.guildMembers[guid].addon = true
     end
+end
+
+function GoonTools:OnGoonToolsPing(_, message)
+    --self:Print("OnGoonToolsPing")
+
+    local guid, time = strsplit("@", message)
+
+    if guid and self.rosterInitialized and self.guildMembers[guid] then
+        self.guildMembers[guid].lastPing = tonumber(time)
+    end
+
+    for k, v in pairs(self.guildMembers) do
+        local currentTime = floor(GetTime())
+
+        if v.lastPing and (currentTime - v.lastPing) > 60 then
+            v.addon = nil
+            v.lastPing = nil
+        end
+    end
+end
+
+local dingTimers = {}
+function GoonTools:OnGoonToolsRoll(_, message)
+    --self:Print("OnGoonToolsRoll")
+
+    self:Print(message)
+
+    local addonGuid, roll, time, dingGuid = strsplit("@", message)
+
+    self.levelUps[dingGuid] = {}
+    self.levelUps[dingGuid][addonGuid] = {
+        roll = tonumber(roll),
+        time = tonumber(time)
+    }
+
+    -- TODO: set timer for 10 seconds for every dingGuid after a roll has been received.
+    -- When the timer expires, go over self.LevelUps[dingGuid] and find the highest roll, if two or more rolls are the same check for lowest time.
+    -- If I am the winner, self:Print(dingGuid)
+
+    if dingTimers[dingGuid] then
+        dingTimers[dingGuid]:Cancel()
+    end
+
+    dingTimers[dingGuid] = C_Timer.NewTimer(10, function()
+        local levelupGuid = dingGuid
+        local winners = {}
+        local myRoll = tonumber(roll)
+        local myTime = tonumber(time)
+
+        for guid, roll in pairs(self.levelUps[dingGuid]) do
+            if roll.roll > myRoll then
+                return
+            end
+
+            if roll.roll == myRoll then
+                winners[guid] = roll
+            end
+        end
+
+        for guid, roll in pairs(winners) do
+            if roll.time > myTime then
+                winners[guid] = nil
+            end
+        end
+
+        for guid, roll in pairs(winners) do
+            self:Print(guid .. " " .. roll.roll .. " " .. roll.time)
+
+            if guid == self.playerGUID then
+                local entry = self.guildMembers[levelupGuid]
+                local goonStone = self:AugmentGoonStone(entry.goonStone, entry.level, entry.zone)
+
+                self:Print(entry.name .. " " .. entry.level .. " " .. goonStone)
+
+                if entry.level % 10 == 0 then
+                    C_ChatInfo.SendChatMessage(self:RandomMessage("levelUp", { n = entry.name, l = entry.level }),
+                        "GUILD")
+                    C_ChatInfo.SendChatMessage("The light touched your stone and now it ranks a " .. goonStone,
+                        "WHISPER", nil, entry.name)
+                end
+            end
+        end
+
+        self.levelUps[dingGuid] = nil
+    end)
 end
