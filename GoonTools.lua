@@ -51,12 +51,6 @@ function GoonTools:OnInitialize()
     GoonTools:InitializeUI()
 
     self:RegisterEvent("PLAYER_LOGIN")
-
-    C_Timer.NewTicker(10, function()
-        if IsInGuild() then
-            C_GuildInfo.GuildRoster()
-        end
-    end)
 end
 
 function GoonTools:HandleSlashCommand(input)

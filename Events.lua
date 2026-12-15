@@ -6,6 +6,12 @@ function GoonTools:PLAYER_LOGIN()
     --self:UnregisterEvent("PLAYER_LOGIN")
 
     GoonTools:SetupGoonToolsEvents()
+
+    C_Timer.NewTicker(10, function()
+        if IsInGuild() then
+            C_GuildInfo.GuildRoster()
+        end
+    end)
 end
 
 function GoonTools:PLAYER_LEVEL_UP(_, level)
@@ -87,6 +93,17 @@ function GoonTools:GUILD_ROSTER_UPDATE()
     --self:Print("GUILD_ROSTER_UPDATE: " .. tostring(self.rosterInitialized))
 
     if self.rosterInitialized then
+        if GoonTools.commsRegistered and GoonTools.eventsRegistered then
+            -- Broadcast registration
+            self:SendCommMessage(
+                "GT_PING",
+                GoonTools.playerGUID .. "@" .. tostring(floor(GetServerTime()) .. "@" .. tostring(IsRestricted())),
+                "GUILD"
+            )
+        else
+            self:RegisterCommsDeferred()
+        end
+
         if IsRestricted() then
             wasRestricted = true
             return
@@ -99,17 +116,6 @@ function GoonTools:GUILD_ROSTER_UPDATE()
 
         -- Check members if they leveled up
         self:CheckLevelUp(wasRestricted)
-
-        if GoonTools.commsRegistered and GoonTools.eventsRegistered then
-            -- Broadcast registration
-            self:SendCommMessage(
-                "GT_PING",
-                GoonTools.playerGUID .. "@" .. tostring(floor(GetServerTime())),
-                "GUILD"
-            )
-        else
-            self:RegisterCommsDeferred()
-        end
     else
         self:InitializeRoster()
     end
@@ -203,18 +209,21 @@ end
 function GoonTools:OnGoonToolsPing(_, message)
     --self:Print("OnGoonToolsPing")
 
-    local guid, time = strsplit("@", message)
+    local guid, time, restricted = strsplit("@", message)
+
+    --self:Print(message)
 
     if guid and self.rosterInitialized and self.guildMembers[guid] then
+        self.guildMembers[guid].addon = true
         self.guildMembers[guid].lastPing = tonumber(time)
+        self.guildMembers[guid].restricted = restricted == "true"
     end
 
     for k, v in pairs(self.guildMembers) do
         local currentTime = floor(GetServerTime())
 
-        if v.lastPing and (currentTime - v.lastPing) > 60 then
-            v.addon = nil
-            v.lastPing = nil
+        if v.lastPing and (currentTime - v.lastPing) > 30 then
+            v.online = false
         end
     end
 end

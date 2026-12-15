@@ -9,7 +9,6 @@ function GoonTools:DumpNames()
     end
 end
 
-
 function GoonTools:DumpLevels(value)
     for k, v in pairs(self.guildMembers) do
         ---local localizedClass, englishClass, localizedRace, englishRace, sex, name, realmName = GetPlayerInfoByGUID(k)
@@ -19,7 +18,6 @@ function GoonTools:DumpLevels(value)
         end
     end
 end
-
 
 function GoonTools:DumpZones()
     for k, v in pairs(self.db.global.zoneNames) do
@@ -39,26 +37,26 @@ function GoonTools:DumpZones()
     end
 end
 
-
 function GoonTools:DumpTestZones()
     for k, v in pairs(self.testZones) do
         self:Print(k .. " " .. v.id .. " " .. v.temperature .. " " .. v.goons)
     end
 end
 
-
 function GoonTools:DumpAddon()
     for k, v in pairs(self.guildMembers) do
-        if v.addon then
-            self:Print(k .. ": " .. tostring(v.addon))
-        end
+        if v.addon == true then
+            --self:Print(k .. ": " .. tostring(v.addon))
+            local output = k
+            output = output .. " addon: " .. tostring(v.addon)
+            output = output .. " lastPing: " .. tostring(v.lastPing)
+            output = output .. " restricted: " .. tostring(v.restricted)
+            output = output .. " online: " .. tostring(v.online)
 
-        if v.lastPing then
-            self:Print(k .. ": " .. tostring(v.lastPing))
+            self:Print(output)
         end
     end
 end
-
 
 function GoonTools:DumpZoneID(value)
     value = tonumber(value)
@@ -78,7 +76,6 @@ function GoonTools:DumpZoneID(value)
         self:Print(map.name .. " " .. map.mapID)
     end
 end
-
 
 GoonTools:RegisterChatCommand("gtdn", "DumpNames")
 GoonTools:RegisterChatCommand("gtdl", "DumpLevels")

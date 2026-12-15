@@ -39,6 +39,8 @@ function CreateGuildMember(isOnline, name, level, zone, goonStone)
         zone = zone,
         goonStone = goonStone,
         addon = false,
+        lastPing = 0,
+        restricted = true,
     }
 end
 
