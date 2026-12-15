@@ -82,11 +82,13 @@ function GoonTools:PLAYER_GUILD_UPDATE()
     self:SetupGoonToolsEvents()
 end
 
+local wasRestricted = false
 function GoonTools:GUILD_ROSTER_UPDATE()
     --self:Print("GUILD_ROSTER_UPDATE: " .. tostring(self.rosterInitialized))
 
     if self.rosterInitialized then
         if IsRestricted() then
+            wasRestricted = true
             return
         end
 
@@ -96,13 +98,13 @@ function GoonTools:GUILD_ROSTER_UPDATE()
         -- TODO: Do something here with the zones, helper function to count goons in a zone for example.
 
         -- Check members if they leveled up
-        self:CheckLevelUp()
+        self:CheckLevelUp(wasRestricted)
 
         if GoonTools.commsRegistered and GoonTools.eventsRegistered then
             -- Broadcast registration
             self:SendCommMessage(
                 "GT_PING",
-                GoonTools.playerGUID .. "@" .. tostring(floor(GetTime())),
+                GoonTools.playerGUID .. "@" .. tostring(floor(GetServerTime())),
                 "GUILD"
             )
         else
@@ -111,6 +113,8 @@ function GoonTools:GUILD_ROSTER_UPDATE()
     else
         self:InitializeRoster()
     end
+
+    wasRestricted = false
 end
 
 function GoonTools:CHAT_MSG_GUILD(_, text, playerName)
@@ -206,7 +210,7 @@ function GoonTools:OnGoonToolsPing(_, message)
     end
 
     for k, v in pairs(self.guildMembers) do
-        local currentTime = floor(GetTime())
+        local currentTime = floor(GetServerTime())
 
         if v.lastPing and (currentTime - v.lastPing) > 60 then
             v.addon = nil
@@ -229,10 +233,6 @@ function GoonTools:OnGoonToolsRoll(_, message)
         time = tonumber(time)
     }
 
-    -- TODO: set timer for 10 seconds for every dingGuid after a roll has been received.
-    -- When the timer expires, go over self.LevelUps[dingGuid] and find the highest roll, if two or more rolls are the same check for lowest time.
-    -- If I am the winner, self:Print(dingGuid)
-
     if dingTimers[dingGuid] then
         dingTimers[dingGuid]:Cancel()
     end
@@ -240,11 +240,13 @@ function GoonTools:OnGoonToolsRoll(_, message)
     dingTimers[dingGuid] = C_Timer.NewTimer(10, function()
         local levelupGuid = dingGuid
         local winners = {}
-        local myRoll = tonumber(roll)
-        local myTime = tonumber(time)
+        local myRoll = self.levelUps[dingGuid][self.playerGUID].roll
+        local myTime = self.levelUps[dingGuid][self.playerGUID].time
 
         for guid, roll in pairs(self.levelUps[dingGuid]) do
             if roll.roll > myRoll then
+                self.levelUps[dingGuid] = nil
+
                 return
             end
 
@@ -267,6 +269,10 @@ function GoonTools:OnGoonToolsRoll(_, message)
                 local goonStone = self:AugmentGoonStone(entry.goonStone, entry.level, entry.zone)
 
                 self:Print(entry.name .. " " .. entry.level .. " " .. goonStone)
+
+                if entry.addon == true then
+                    break
+                end
 
                 if entry.level % 10 == 0 then
                     C_ChatInfo.SendChatMessage(self:RandomMessage("levelUp", { n = entry.name, l = entry.level }),

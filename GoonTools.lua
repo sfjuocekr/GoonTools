@@ -129,7 +129,6 @@ function GoonTools:UpdateGuildRoster()
                     return
                 end
 
-                -- TODO: Whisper a new member their GoonStone
                 self:SendGoonStone(entry.name, "new")
                 -- NO SPAM IN GUILD CHAT :(
                 --C_ChatInfo.SendChatMessage(self:RandomMessage("joined", { n = entry.name }), "GUILD")
@@ -152,7 +151,7 @@ function GoonTools:UpdateGuildRoster()
     end
 end
 
-function GoonTools:CheckLevelUp()
+function GoonTools:CheckLevelUp(wasRestricted)
     --self:Print("CheckLevelUp")
 
     local numMembers = GetNumGuildMembers()
@@ -171,15 +170,24 @@ function GoonTools:CheckLevelUp()
                         return
                     end
 
-                    local goonStone = self:AugmentGoonStone(self.guildMembers[entry.guid].goonStone,
-                        entry.level, entry.zone)
+                    if wasRestricted then
+                        for k, v in pairs(self.guildMembers) do
+                            if v.addon == true then
+                                if k ~= self.playerGUID then
+                                    return
+                                end
+                            end
+                        end
+                    end
+
+                    --local goonStone = self:AugmentGoonStone(self.guildMembers[entry.guid].goonStone,
+                    --    entry.level, entry.zone)
 
                     if entry.guid == self.playerGUID then
-                        C_ChatInfo.SendChatMessage("Ding, level " .. entry.level .. "!", "GUILD")
+                        if entry.level % 10 == 0 then
+                            C_ChatInfo.SendChatMessage("Ding, level " .. entry.level .. "!", "GUILD")
+                        end
                     else
-                        -- TODO: announce in the GT_ROLL channel a roll from 1-100, wait for all addon users to roll.
-                        -- If the level up is someone with the addon, do not announce anything.
-
                         local roll = math.random(1, 100) + UnitLevel("player") + self:GenerateGoonStone(self.playerGUID)
 
                         local message =
@@ -187,7 +195,7 @@ function GoonTools:CheckLevelUp()
                             .. "@" ..
                             roll
                             .. "@" ..
-                            floor(GetTime())
+                            floor(GetServerTime())
                             .. "@" ..
                             entry.guid
 
