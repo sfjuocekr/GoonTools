@@ -223,7 +223,7 @@ function GoonTools:OnGoonToolsPing(_, message)
         local currentTime = floor(GetServerTime())
 
         if v.lastPing and (currentTime - v.lastPing) > 30 then
-            v.online = false
+            v.restricted = true
         end
     end
 end
@@ -236,7 +236,17 @@ function GoonTools:OnGoonToolsRoll(_, message)
 
     local addonGuid, roll, time, dingGuid = strsplit("@", message)
 
-    self.levelUps[dingGuid] = {}
+    if not self.levelUps[dingGuid] then
+        self.levelUps[dingGuid] = {}
+    end
+
+    if not self.levelUps[dingGuid][self.playerGUID] then
+        self.levelUps[dingGuid][self.playerGUID] = {
+            roll = 0,
+            time = 0
+        }
+    end
+
     self.levelUps[dingGuid][addonGuid] = {
         roll = tonumber(roll),
         time = tonumber(time)
@@ -292,6 +302,6 @@ function GoonTools:OnGoonToolsRoll(_, message)
             end
         end
 
-        self.levelUps[dingGuid] = nil
+        self.levelUps[dingGuid] = {}
     end)
 end

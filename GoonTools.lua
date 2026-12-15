@@ -166,7 +166,7 @@ function GoonTools:CheckLevelUp(wasRestricted)
 
                     if wasRestricted then
                         for k, v in pairs(self.guildMembers) do
-                            if v.addon == true then
+                            if v.addon == true and v.online == true and v.restricted == false then
                                 if k ~= self.playerGUID then
                                     return
                                 end
