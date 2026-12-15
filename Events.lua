@@ -222,7 +222,7 @@ function GoonTools:OnGoonToolsPing(_, message)
     for k, v in pairs(self.guildMembers) do
         local currentTime = floor(GetServerTime())
 
-        if v.lastPing and (currentTime - v.lastPing) > 30 then
+        if v.lastPing and (currentTime - v.lastPing) > 20 then
             v.restricted = true
         end
     end
@@ -256,7 +256,7 @@ function GoonTools:OnGoonToolsRoll(_, message)
         dingTimers[dingGuid]:Cancel()
     end
 
-    dingTimers[dingGuid] = C_Timer.NewTimer(10, function()
+    dingTimers[dingGuid] = C_Timer.NewTimer(20, function()
         local levelupGuid = dingGuid
         local winners = {}
         local myRoll = self.levelUps[dingGuid][self.playerGUID].roll
