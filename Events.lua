@@ -181,11 +181,13 @@ function GoonTools:DestroyGuildEvents()
         self:UnregisterEvent("GUILD_ROSTER_UPDATE")
         self:UnregisterEvent("CHAT_MSG_GUILD")
 
+        GoonTools.eventsRegistered = false
+
         self:UnregisterComm("GT_REG")
         self:UnregisterComm("GT_PING")
         self:UnregisterComm("GT_ROLL")
 
-        GoonTools.eventsRegistered = false
+        GoonTools.commsRegistered = false
     end
 end
 
@@ -262,7 +264,11 @@ function GoonTools:OnGoonToolsRoll(_, message)
         local myRoll = self.levelUps[dingGuid][self.playerGUID].roll
         local myTime = self.levelUps[dingGuid][self.playerGUID].time
 
+        self:Print(myRoll .. " " .. myTime)
+
         for guid, roll in pairs(self.levelUps[dingGuid]) do
+            self:Print(guid .. " " .. roll.roll)
+
             if roll.roll > myRoll then
                 self.levelUps[dingGuid] = nil
 

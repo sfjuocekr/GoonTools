@@ -120,7 +120,7 @@ function GoonTools:UpdateGuildRoster()
                     entry.zone, goonStone)
 
                 if not GoonTools:GetGratzGuild() then
-                    return
+                    break
                 end
 
                 self:SendGoonStone(entry.name, "new")
@@ -161,14 +161,14 @@ function GoonTools:CheckLevelUp(wasRestricted)
                     self.guildMembers[entry.guid].level = entry.level
 
                     if not GoonTools:GetGratzGuild() then
-                        return
+                        break
                     end
 
                     if wasRestricted then
                         for k, v in pairs(self.guildMembers) do
                             if v.addon == true and v.online == true and v.restricted == false then
                                 if k ~= self.playerGUID then
-                                    return
+                                    break
                                 end
                             end
                         end
