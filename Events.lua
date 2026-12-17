@@ -91,20 +91,21 @@ end
 function GoonTools:GUILD_ROSTER_UPDATE()
     --self:Print("GUILD_ROSTER_UPDATE: " .. tostring(self.rosterInitialized))
 
+    if IsRestricted() then
+        return
+    end
+
     if self.rosterInitialized then
         if GoonTools.commsRegistered and GoonTools.eventsRegistered then
+            local restricted = GoonTools:GetGratzGuild() == false
+
             -- Broadcast registration
             self:SendCommMessage(
                 "GT_PING",
-                GoonTools.playerGUID .. "@" .. tostring(floor(GetServerTime()) .. "@" .. tostring(IsRestricted())),
-                "GUILD"
+                GoonTools.playerGUID .. "@" .. tostring(floor(GetServerTime())) .. "@" .. tostring(restricted), "GUILD"
             )
         else
             self:RegisterCommsDeferred()
-        end
-
-        if IsRestricted() then
-            return
         end
 
         -- Check roster for changes, defer updating levels.
@@ -219,13 +220,13 @@ function GoonTools:OnGoonToolsPing(_, message)
         self.guildMembers[guid].restricted = restricted == "true"
     end
 
-    for k, v in pairs(self.guildMembers) do
+    --[[for k, v in pairs(self.guildMembers) do
         local currentTime = floor(GetServerTime())
 
         if v.lastPing and (currentTime - v.lastPing) > 20 then
             v.restricted = true
         end
-    end
+    end]]
 end
 
 local dingTimers = {}
@@ -316,7 +317,7 @@ function GoonTools:OnGoonToolsRoll(_, message)
 
                 self:Print(entry.name .. " " .. entry.level .. " " .. goonStone)
 
-                if entry.addon == true then
+                if entry.addon == true and entry.restricted == false then
                     break
                 end
 

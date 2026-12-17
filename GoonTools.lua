@@ -179,21 +179,20 @@ function GoonTools:CheckLevelUp()
                 if entry.level > previousLevel and entry.level % 1 == 0 then
                     self.guildMembers[entry.guid].level = entry.level
 
-                    if not GoonTools:GetGratzGuild() then
-                        break
-                    end
+                    if GoonTools:GetGratzGuild() then
+                        if entry.guid == self.playerGUID then
+                            if entry.level % 10 == 0 then
+                                self:SendRoll(entry.guid, -1, entry.level)
+                                self.recentlyAnnounced[entry.guid] = entry.level
 
-                    if entry.guid == self.playerGUID then
-                        if entry.level % 10 == 0 then
-                            self:SendRoll(entry.guid, -1, entry.level)
-                            self.recentlyAnnounced[entry.guid] = entry.level
+                                C_ChatInfo.SendChatMessage("Ding, level " .. entry.level .. "!", "GUILD")
+                            end
+                        else
+                            local roll = math.random(1, 100) + UnitLevel("player") +
+                                self:GenerateGoonStone(self.playerGUID)
 
-                            C_ChatInfo.SendChatMessage("Ding, level " .. entry.level .. "!", "GUILD")
+                            self:SendRoll(entry.guid, roll, entry.level)
                         end
-                    else
-                        local roll = math.random(1, 100) + UnitLevel("player") + self:GenerateGoonStone(self.playerGUID)
-
-                        self:SendRoll(entry.guid, roll, entry.level)
                     end
                 end
             end
