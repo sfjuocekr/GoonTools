@@ -2,7 +2,7 @@
 ## Title: GoonTools
 ## Notes: Goon Squad approved useless additions
 ## Author: sfjuocekr
-## Version: 0.0.8
+## Version: 0.0.9
 ## IconTexture: 136235
 ## SavedVariables: GoonToolsDB
 
