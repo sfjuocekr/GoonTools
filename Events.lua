@@ -88,7 +88,6 @@ function GoonTools:PLAYER_GUILD_UPDATE()
     self:SetupGoonToolsEvents()
 end
 
-local wasRestricted = false
 function GoonTools:GUILD_ROSTER_UPDATE()
     --self:Print("GUILD_ROSTER_UPDATE: " .. tostring(self.rosterInitialized))
 
@@ -105,7 +104,6 @@ function GoonTools:GUILD_ROSTER_UPDATE()
         end
 
         if IsRestricted() then
-            wasRestricted = true
             return
         end
 
@@ -115,12 +113,10 @@ function GoonTools:GUILD_ROSTER_UPDATE()
         -- TODO: Do something here with the zones, helper function to count goons in a zone for example.
 
         -- Check members if they leveled up
-        self:CheckLevelUp(wasRestricted)
+        self:CheckLevelUp()
     else
         self:InitializeRoster()
     end
-
-    wasRestricted = false
 end
 
 function GoonTools:CHAT_MSG_GUILD(_, text, playerName)
@@ -213,11 +209,13 @@ function GoonTools:OnGoonToolsPing(_, message)
 
     local guid, time, restricted = strsplit("@", message)
 
+    time = tonumber(time)
+
     --self:Print(message)
 
     if guid and self.rosterInitialized and self.guildMembers[guid] then
         self.guildMembers[guid].addon = true
-        self.guildMembers[guid].lastPing = tonumber(time)
+        self.guildMembers[guid].lastPing = time
         self.guildMembers[guid].restricted = restricted == "true"
     end
 
@@ -231,27 +229,51 @@ function GoonTools:OnGoonToolsPing(_, message)
 end
 
 local dingTimers = {}
+local levelUps = {}
 function GoonTools:OnGoonToolsRoll(_, message)
     --self:Print("OnGoonToolsRoll")
 
     self:Print(message)
 
-    local addonGuid, roll, time, dingGuid = strsplit("@", message)
+    local addonGuid, roll, time, dingGuid, level = strsplit("@", message)
 
-    if not self.levelUps[dingGuid] then
-        self.levelUps[dingGuid] = {}
+    roll = tonumber(roll)
+    time = tonumber(time)
+    level = tonumber(level)
+
+    if not levelUps[dingGuid] then
+        levelUps[dingGuid] = {}
     end
 
-    if not self.levelUps[dingGuid][self.playerGUID] then
-        self.levelUps[dingGuid][self.playerGUID] = {
-            roll = 0,
-            time = 0
+    if roll == -1 then
+        if dingTimers[dingGuid] then
+            dingTimers[dingGuid]:Cancel()
+            dingTimers[dingGuid] = nil
+        end
+
+        levelUps[dingGuid] = nil
+
+        self.recentlyAnnounced[dingGuid] = level
+
+        return
+    end
+
+    if not levelUps[dingGuid][self.playerGUID] then
+        levelUps[dingGuid][self.playerGUID] = {
+            roll = -1,
+            time = floor(GetServerTime())
         }
     end
 
-    self.levelUps[dingGuid][addonGuid] = {
-        roll = tonumber(roll),
-        time = tonumber(time)
+    if self.recentlyAnnounced[dingGuid] == level then
+        self:SendRoll(dingGuid, -1, level)
+
+        return
+    end
+
+    levelUps[dingGuid][addonGuid] = {
+        roll = roll,
+        time = time
     }
 
     if dingTimers[dingGuid] then
@@ -259,18 +281,17 @@ function GoonTools:OnGoonToolsRoll(_, message)
     end
 
     dingTimers[dingGuid] = C_Timer.NewTimer(20, function()
-        local levelupGuid = dingGuid
         local winners = {}
-        local myRoll = self.levelUps[dingGuid][self.playerGUID].roll
-        local myTime = self.levelUps[dingGuid][self.playerGUID].time
+        local myRoll = levelUps[dingGuid][self.playerGUID].roll
+        local myTime = levelUps[dingGuid][self.playerGUID].time
 
         self:Print(myRoll .. " " .. myTime)
 
-        for guid, roll in pairs(self.levelUps[dingGuid]) do
+        for guid, roll in pairs(levelUps[dingGuid]) do
             self:Print(guid .. " " .. roll.roll)
 
             if roll.roll > myRoll then
-                self.levelUps[dingGuid] = nil
+                levelUps[dingGuid] = nil
 
                 return
             end
@@ -290,7 +311,7 @@ function GoonTools:OnGoonToolsRoll(_, message)
             self:Print(guid .. " " .. roll.roll .. " " .. roll.time)
 
             if guid == self.playerGUID then
-                local entry = self.guildMembers[levelupGuid]
+                local entry = self.guildMembers[dingGuid]
                 local goonStone = self:AugmentGoonStone(entry.goonStone, entry.level, entry.zone)
 
                 self:Print(entry.name .. " " .. entry.level .. " " .. goonStone)
@@ -298,6 +319,8 @@ function GoonTools:OnGoonToolsRoll(_, message)
                 if entry.addon == true then
                     break
                 end
+
+                self.recentlyAnnounced[dingGuid] = entry.level
 
                 if entry.level % 10 == 0 then
                     C_ChatInfo.SendChatMessage(self:RandomMessage("levelUp", { n = entry.name, l = entry.level }),
@@ -308,6 +331,6 @@ function GoonTools:OnGoonToolsRoll(_, message)
             end
         end
 
-        self.levelUps[dingGuid] = {}
+        levelUps[dingGuid] = nil
     end)
 end

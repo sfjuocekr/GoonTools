@@ -35,12 +35,12 @@ GoonTools.guildMessages = {
 GoonTools.playerGUID = UnitGUID("player")
 
 GoonTools.guildMembers = {}
-GoonTools.levelUps = {}
 GoonTools.zoneNames = {}
 
 GoonTools.rosterInitialized = false
 GoonTools.eventsRegistered = false
 GoonTools.commsRegistered = false
+GoonTools.recentlyAnnounced = {}
 
 GoonTools.version = C_AddOns.GetAddOnMetadata("GoonTools", "Version")
 
@@ -145,7 +145,26 @@ function GoonTools:UpdateGuildRoster()
     end
 end
 
-function GoonTools:CheckLevelUp(wasRestricted)
+function GoonTools:SendRoll(dingGuid, roll, level)
+    local message =
+        self.playerGUID
+        .. "@" ..
+        roll
+        .. "@" ..
+        floor(GetServerTime())
+        .. "@" ..
+        dingGuid
+        .. "@" ..
+        level
+
+    self:SendCommMessage(
+        "GT_ROLL",
+        message,
+        "GUILD"
+    )
+end
+
+function GoonTools:CheckLevelUp()
     --self:Print("CheckLevelUp")
 
     local numMembers = GetNumGuildMembers()
@@ -164,48 +183,17 @@ function GoonTools:CheckLevelUp(wasRestricted)
                         break
                     end
 
-                    if wasRestricted then
-                        for k, v in pairs(self.guildMembers) do
-                            if v.addon == true and v.online == true and v.restricted == false then
-                                if k ~= self.playerGUID then
-                                    break
-                                end
-                            end
-                        end
-                    end
-
-                    --local goonStone = self:AugmentGoonStone(self.guildMembers[entry.guid].goonStone,
-                    --    entry.level, entry.zone)
-
                     if entry.guid == self.playerGUID then
                         if entry.level % 10 == 0 then
+                            self:SendRoll(entry.guid, -1, entry.level)
+                            self.recentlyAnnounced[entry.guid] = entry.level
+
                             C_ChatInfo.SendChatMessage("Ding, level " .. entry.level .. "!", "GUILD")
                         end
                     else
                         local roll = math.random(1, 100) + UnitLevel("player") + self:GenerateGoonStone(self.playerGUID)
 
-                        local message =
-                            self.playerGUID
-                            .. "@" ..
-                            roll
-                            .. "@" ..
-                            floor(GetServerTime())
-                            .. "@" ..
-                            entry.guid
-
-                        self:SendCommMessage(
-                            "GT_ROLL",
-                            message,
-                            "GUILD"
-                        )
-
-                        --[[self:Print(entry.name .. ": " .. entry.level)
-
-                        C_ChatInfo.SendChatMessage(self:RandomMessage("levelUp", { n = entry.name, l = entry.level }),
-                            "GUILD")
-                        C_ChatInfo.SendChatMessage("The light touched your stone and now it ranks a " .. goonStone,
-                            "WHISPER", nil, entry.name)
-                            ]]
+                        self:SendRoll(entry.guid, roll, entry.level)
                     end
                 end
             end
