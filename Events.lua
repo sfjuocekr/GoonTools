@@ -95,6 +95,10 @@ function GoonTools:GUILD_ROSTER_UPDATE()
         return
     end
 
+    if next(self.guildMembers) == nil then
+        self.rosterInitialized = false
+    end
+
     if self.rosterInitialized then
         if GoonTools.commsRegistered and GoonTools.eventsRegistered then
             local restricted = GoonTools:GetGratzGuild() == false
@@ -281,7 +285,7 @@ function GoonTools:OnGoonToolsRoll(_, message)
         dingTimers[dingGuid]:Cancel()
     end
 
-    dingTimers[dingGuid] = C_Timer.NewTimer(20, function()
+    dingTimers[dingGuid] = C_Timer.NewTimer(10, function()
         local winners = {}
         local myRoll = levelUps[dingGuid][self.playerGUID].roll
         local myTime = levelUps[dingGuid][self.playerGUID].time

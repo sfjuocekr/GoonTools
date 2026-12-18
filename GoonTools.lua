@@ -119,11 +119,10 @@ function GoonTools:UpdateGuildRoster()
                 self.guildMembers[entry.guid] = CreateGuildMember(entry.online, entry.name, entry.level,
                     entry.zone, goonStone)
 
-                if not GoonTools:GetGratzGuild() then
-                    break
+                if GoonTools:GetGratzGuild() then
+                    self:SendGoonStone(entry.name, "new")
                 end
 
-                self:SendGoonStone(entry.name, "new")
                 -- NO SPAM IN GUILD CHAT :(
                 --C_ChatInfo.SendChatMessage(self:RandomMessage("joined", { n = entry.name }), "GUILD")
             else
@@ -188,8 +187,7 @@ function GoonTools:CheckLevelUp()
                                 C_ChatInfo.SendChatMessage("Ding, level " .. entry.level .. "!", "GUILD")
                             end
                         else
-                            local roll = math.random(1, 100) + UnitLevel("player") +
-                                self:GenerateGoonStone(self.playerGUID)
+                            local roll = math.random(1, 100) + self:GenerateGoonStone(self.playerGUID)
 
                             self:SendRoll(entry.guid, roll, entry.level)
                         end
