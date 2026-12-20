@@ -271,7 +271,9 @@ function GoonTools:OnGoonToolsRoll(_, message)
     end
 
     if self.recentlyAnnounced[dingGuid] == level then
-        self:SendRoll(dingGuid, -1, level)
+        if addonGuid ~= self.playerGUID then
+            self:SendRoll(dingGuid, -1, level)
+        end
 
         return
     end
