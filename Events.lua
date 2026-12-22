@@ -238,7 +238,7 @@ local levelUps = {}
 function GoonTools:OnGoonToolsRoll(_, message)
     --self:Print("OnGoonToolsRoll")
 
-    self:Print(message)
+    --self:Print(message)
 
     local addonGuid, roll, time, dingGuid, level = strsplit("@", message)
 
@@ -292,10 +292,10 @@ function GoonTools:OnGoonToolsRoll(_, message)
         local myRoll = levelUps[dingGuid][self.playerGUID].roll
         local myTime = levelUps[dingGuid][self.playerGUID].time
 
-        self:Print(myRoll .. " " .. myTime)
+        --self:Print(myRoll .. " " .. myTime)
 
         for guid, roll in pairs(levelUps[dingGuid]) do
-            self:Print(guid .. " " .. roll.roll)
+            --self:Print(guid .. " " .. roll.roll)
 
             if roll.roll > myRoll then
                 levelUps[dingGuid] = nil
@@ -321,7 +321,7 @@ function GoonTools:OnGoonToolsRoll(_, message)
                 local entry = self.guildMembers[dingGuid]
                 local goonStone = self:AugmentGoonStone(entry.goonStone, entry.level, entry.zone)
 
-                self:Print(entry.name .. " " .. entry.level .. " " .. goonStone)
+                --self:Print(entry.name .. " " .. entry.level .. " " .. goonStone)
 
                 if entry.addon == true and entry.restricted == false then
                     break
@@ -332,8 +332,8 @@ function GoonTools:OnGoonToolsRoll(_, message)
                 if entry.level % 10 == 0 then
                     C_ChatInfo.SendChatMessage(self:RandomMessage("levelUp", { n = entry.name, l = entry.level }),
                         "GUILD")
-                    C_ChatInfo.SendChatMessage("The light touched your stone and now it ranks a " .. goonStone,
-                        "WHISPER", nil, entry.name)
+                    --C_ChatInfo.SendChatMessage("The light touched your stone and now it ranks a " .. goonStone,
+                    --    "WHISPER", nil, entry.name)
                 end
             end
         end
